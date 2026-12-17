@@ -12,6 +12,7 @@ This repository contains the complete self-contained ORBIT release currently imp
 - Public self-registration and sign-in.
 - Argon2id password hashing and signed, expiring JWT access tokens.
 - Data isolation by authenticated account on every user-owned endpoint.
+- Optional owner-only Admin Console with server-enforced administrator authorization, account suspension/reactivation and administrative audit history.
 - Profile and IANA timezone settings.
 - Optional cloud-AI consent toggle. It is off by default.
 - JSON data export and account deletion.
@@ -123,6 +124,21 @@ Open http://localhost:8000. Docker Compose runs PostgreSQL and the ORBIT web app
 
 The current Blueprint's smallest paid Render compute plans are listed at approximately US$7/month for the web service and US$6/month for Postgres, before taxes, bandwidth, optional AI API usage or plan changes. Verify current pricing in your Render dashboard before approving. Render documents that free Postgres databases expire after 30 days, so the Blueprint intentionally does not use a free database. See [Render compute plans](https://render.com/docs/compute-plans), [Render pricing](https://render.com/pricing), and [free-instance limitations](https://render.com/docs/free).
 
+## Administrator console
+
+The Admin Console is enabled only for an existing account explicitly designated by the deployment owner.
+
+1. Create your normal ORBIT account first and sign in once.
+2. In the Render service, open **Environment** and set `ORBIT_ADMIN_EMAIL` to the exact email address of that existing account.
+3. Save the variable and allow Render to redeploy/restart the service.
+4. Sign out and sign back in. The **Admin console** entry will appear in the sidebar.
+
+For local development, set `ORBIT_ADMIN_EMAIL` in `.env` to an existing local account email and restart the app. The startup bootstrap promotes only an account that already exists; public registration never grants admin privileges from an email match.
+
+The console shows aggregate service counts, database/application status, account metadata and administrative access-change history. It can suspend or reactivate ordinary accounts. It does **not** expose users' memories, tasks, goals, events, conversations, document text or uploaded private content. Administrator accounts cannot be suspended through the console, and the administrator cannot suspend or self-delete their own account. Keep the Render dashboard and its environment-variable access restricted to the deployment owner.
+
+If `ORBIT_ADMIN_EMAIL` is unset or does not match an existing account, no account receives the administrator role and the Admin Console remains hidden.
+
 ## Environment variables
 
 | Variable | Purpose |
@@ -132,6 +148,7 @@ The current Blueprint's smallest paid Render compute plans are listed at approxi
 | `SECRET_KEY` | At least 32 random characters in production |
 | `DATABASE_URL` | PostgreSQL URL in production; SQLite default locally |
 | `ACCESS_TOKEN_MINUTES` | JWT lifetime (default 10,080 minutes / 7 days) |
+| `ORBIT_ADMIN_EMAIL` | Optional email of an already-registered account to designate as the deployment administrator |
 | `LLM_API_KEY` | Optional server-side AI provider key |
 | `LLM_BASE_URL` | OpenAI-compatible API base URL |
 | `LLM_MODEL` | Provider model name |
@@ -145,7 +162,7 @@ python -m pytest -q
 node --check app/static/app.js
 ```
 
-The test suite covers health and UI responses, registration, account separation, CRUD workflows, action approval, knowledge upload/search, life-graph relationship ownership, briefing, insights, export and account deletion.
+The test suite covers health and UI responses, registration, account separation, CRUD workflows, action approval, knowledge upload/search, life-graph relationship ownership, briefing, insights, export, account deletion, administrator authorization and account suspension/reactivation.
 
 ## Project structure
 
