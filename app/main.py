@@ -21,7 +21,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from argon2 import PasswordHasher as Argon2PasswordHasher
 from argon2.exceptions import VerificationError, InvalidHashError
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, create_engine, select, func, or_
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, create_engine, select, func, or_, inspect as sa_inspect
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 try:
@@ -85,6 +85,8 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(500))
     timezone: Mapped[str] = mapped_column(String(80), default="Asia/Kolkata")
     cloud_ai_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -207,8 +209,51 @@ class Action(Base):
     resolved_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
 
-Base.metadata.create_all(bind=engine)
-app = FastAPI(title=APP_NAME, version="1.2.0", description="Personal AI life management system")
+class AdminAuditLog(Base):
+    __tablename__ = "admin_audit_logs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    actor_user_id: Mapped[int] = mapped_column(Integer, index=True)
+    actor_email: Mapped[str] = mapped_column(String(255))
+    target_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
+    target_email: Mapped[str] = mapped_column(String(255), default="")
+    action: Mapped[str] = mapped_column(String(80))
+    details: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+def ensure_schema_compatibility() -> None:
+    # create_all creates new tables but does not add columns to an existing users table.
+    Base.metadata.create_all(bind=engine)
+    with engine.begin() as connection:
+        existing = {column["name"] for column in sa_inspect(connection).get_columns("users")}
+        false_default = "FALSE" if connection.dialect.name == "postgresql" else "0"
+        true_default = "TRUE" if connection.dialect.name == "postgresql" else "1"
+        if "is_admin" not in existing:
+            connection.exec_driver_sql(
+                f"ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT {false_default}"
+            )
+        if "is_active" not in existing:
+            connection.exec_driver_sql(
+                f"ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT {true_default}"
+            )
+
+
+def promote_configured_admin() -> None:
+    # Only an already-existing account can be promoted. Public registration never
+    # grants an admin role merely because a registrant knows the configured email.
+    admin_email = os.getenv("ORBIT_ADMIN_EMAIL", "").strip().lower()
+    if not admin_email:
+        return
+    with SessionLocal() as db:
+        owner = db.scalar(select(User).where(User.email == admin_email))
+        if owner and not owner.is_admin:
+            owner.is_admin = True
+            db.commit()
+
+
+ensure_schema_compatibility()
+promote_configured_admin()
+app = FastAPI(title=APP_NAME, version="1.3.0", description="Personal AI life management system")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 
@@ -248,6 +293,8 @@ def current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer), db
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(status_code=401, detail="Account not found")
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="This account has been deactivated. Contact the ORBIT administrator.")
     return user
 
 
@@ -331,12 +378,21 @@ class ActionIn(BaseModel):
 class CloudAIIn(BaseModel):
     enabled: bool
 
+class AdminUserStatusIn(BaseModel):
+    is_active: bool
+
 class LifeLinkIn(BaseModel):
     source_kind: str = Field(pattern="^(memory|task|goal|person)$")
     source_id: int = Field(gt=0)
     target_kind: str = Field(pattern="^(memory|task|goal|person)$")
     target_id: int = Field(gt=0)
     relation: str = Field(default="related to", min_length=2, max_length=80)
+
+
+def require_admin(user: User = Depends(current_user)) -> User:
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Administrator access required")
+    return user
 
 
 def owned_or_404(db: Session, model, item_id: int, user_id: int):
@@ -516,18 +572,137 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail="An account with this email already exists")
     user = User(name=data.name.strip(), email=email, password_hash=password_hash.hash(data.password))
     db.add(user); db.commit(); db.refresh(user)
-    return {"access_token": token_for(user), "token_type": "bearer", "user": {"id": user.id, "name": user.name, "email": user.email, "timezone": user.timezone}}
+    return {"access_token": token_for(user), "token_type": "bearer", "user": {"id": user.id, "name": user.name, "email": user.email, "timezone": user.timezone, "is_admin": user.is_admin}}
 
 @app.post("/api/auth/login")
 def login(data: LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == str(data.email).lower()))
     if not user or not password_hash.verify(data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
-    return {"access_token": token_for(user), "token_type": "bearer", "user": {"id": user.id, "name": user.name, "email": user.email, "timezone": user.timezone}}
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="This account has been deactivated. Contact the ORBIT administrator.")
+    return {"access_token": token_for(user), "token_type": "bearer", "user": {"id": user.id, "name": user.name, "email": user.email, "timezone": user.timezone, "is_admin": user.is_admin}}
 
 @app.get("/api/me")
 def me(user: User = Depends(current_user)):
-    return {"id": user.id, "name": user.name, "email": user.email, "timezone": user.timezone, "cloud_ai_enabled": user.cloud_ai_enabled}
+    return {"id": user.id, "name": user.name, "email": user.email, "timezone": user.timezone, "cloud_ai_enabled": user.cloud_ai_enabled, "is_admin": user.is_admin, "is_active": user.is_active}
+
+
+@app.get("/api/admin/overview")
+def admin_overview(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    # This endpoint returns aggregate counts only; it never reads personal content.
+    db.execute(select(func.count(User.id))).scalar_one()
+    total_users = db.scalar(select(func.count(User.id))) or 0
+    active_users = db.scalar(select(func.count(User.id)).where(User.is_active.is_(True))) or 0
+    suspended_users = db.scalar(select(func.count(User.id)).where(User.is_active.is_(False))) or 0
+    task_count = db.scalar(select(func.count(Task.id))) or 0
+    goal_count = db.scalar(select(func.count(Goal.id))) or 0
+    document_count = db.scalar(select(func.count(KnowledgeDocument.id))) or 0
+    conversation_count = db.scalar(select(func.count(Conversation.id))) or 0
+    return {
+        "counts": {
+            "users": total_users,
+            "active_users": active_users,
+            "suspended_users": suspended_users,
+            "tasks": task_count,
+            "goals": goal_count,
+            "documents": document_count,
+            "conversations": conversation_count,
+        },
+        "system": {
+            "database": "connected",
+            "environment": ENVIRONMENT,
+            "ai_provider_configured": bool(os.getenv("LLM_API_KEY", "").strip()),
+        },
+    }
+
+
+@app.get("/api/admin/users")
+def admin_users(
+    q: str = "",
+    limit: int = 50,
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    limit = max(1, min(limit, 100))
+    offset = max(0, offset)
+    query = select(User)
+    search = q.strip()[:100]
+    if search:
+        pattern = f"%{search}%"
+        query = query.where(or_(User.name.ilike(pattern), User.email.ilike(pattern)))
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    users = db.scalars(query.order_by(User.created_at.desc(), User.id.desc()).limit(limit).offset(offset)).all()
+    return {
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "items": [
+            {
+                "id": item.id,
+                "name": item.name,
+                "email": item.email,
+                "timezone": item.timezone,
+                "is_admin": item.is_admin,
+                "is_active": item.is_active,
+                "cloud_ai_enabled": item.cloud_ai_enabled,
+                "created_at": iso(item.created_at),
+            }
+            for item in users
+        ],
+    }
+
+
+@app.patch("/api/admin/users/{user_id}/status")
+def admin_update_user_status(
+    user_id: int,
+    data: AdminUserStatusIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    target = db.get(User, user_id)
+    if not target:
+        raise HTTPException(status_code=404, detail="Account not found")
+    if target.id == admin.id:
+        raise HTTPException(status_code=400, detail="You cannot suspend your own administrator account")
+    if target.is_admin:
+        raise HTTPException(status_code=400, detail="Administrator accounts cannot be changed here")
+    if target.is_active == data.is_active:
+        return {"updated": False, "is_active": target.is_active}
+    target.is_active = data.is_active
+    db.add(AdminAuditLog(
+        actor_user_id=admin.id,
+        actor_email=admin.email,
+        target_user_id=target.id,
+        target_email=target.email,
+        action="user.reactivated" if data.is_active else "user.suspended",
+        details="Account access re-enabled by administrator" if data.is_active else "Account access disabled by administrator",
+    ))
+    db.commit()
+    return {"updated": True, "is_active": target.is_active}
+
+
+@app.get("/api/admin/audit")
+def admin_audit_logs(
+    limit: int = 50,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    limit = max(1, min(limit, 100))
+    logs = db.scalars(select(AdminAuditLog).order_by(AdminAuditLog.created_at.desc(), AdminAuditLog.id.desc()).limit(limit)).all()
+    return [
+        {
+            "id": log.id,
+            "actor_email": log.actor_email,
+            "target_email": log.target_email,
+            "action": log.action,
+            "details": log.details,
+            "created_at": iso(log.created_at),
+        }
+        for log in logs
+    ]
+
 
 @app.patch("/api/profile")
 def update_profile(data: ProfileIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
@@ -925,6 +1100,8 @@ def export_data(db: Session = Depends(get_db), user: User = Depends(current_user
 
 @app.delete("/api/account")
 def delete_account(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if user.is_admin:
+        raise HTTPException(status_code=403, detail="Administrator accounts cannot be self-deleted. Remove the admin designation before deleting this account.")
     # Explicitly remove all user-owned records and messages; all queries are scoped by owner.
     convs = db.scalars(select(Conversation).where(Conversation.user_id == user.id)).all()
     for c in convs:
