@@ -2,7 +2,7 @@ databases:
   - name: orbit-db
     databaseName: orbit
     user: orbit
-    plan: 0.1c-256mb
+    plan: free
     region: singapore
     postgresMajorVersion: "16"
 
@@ -10,7 +10,7 @@ services:
   - type: web
     name: orbit-personal-ai
     runtime: docker
-    plan: 0.5c-512mb
+    plan: free
     region: singapore
     dockerfilePath: ./Dockerfile
     dockerContext: .
