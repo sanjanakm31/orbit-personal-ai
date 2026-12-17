@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#111713"><meta name="description" content="ORBIT — your personal AI chief of staff.">
-  <title>ORBIT — Personal Intelligence</title>
+  <meta name="theme-color" content="#f7f6f2"><meta name="description" content="ORBIT — your personal AI chief of staff.">
+  <title>ORBIT — Your day, a little clearer</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
 <div id="auth-screen" class="auth-screen">
-  <div class="auth-card"><a class="brand auth-brand"><span class="brand-mark">O</span><span>ORBIT<small>PERSONAL INTELLIGENCE</small></span></a>
+  <div class="auth-card"><a class="brand auth-brand"><span class="brand-mark">O</span><span>ORBIT<small>YOUR PERSONAL AI PLANNER</small></span></a>
     <div class="eyebrow">YOUR PERSONAL CHIEF OF STAFF</div><h1>Make room for<br><em>what matters.</em></h1>
     <p class="muted">A calmer way to hold your plans, context and commitments — all in one private workspace.</p>
     <div class="auth-tabs"><button class="tab active" data-auth="login">Sign in</button><button class="tab" data-auth="register">Create account</button></div>
@@ -23,27 +23,27 @@
 <div id="app-shell" class="shell hidden">
   <aside class="sidebar"><a class="brand" href="#home"><span class="brand-mark small">O</span><span>ORBIT<small>PERSONAL INTELLIGENCE</small></span></a>
     <div class="side-label">YOUR SPACE</div><nav>
-      <button class="nav-item active" data-page="home"><span>◫</span> Overview</button>
-      <button class="nav-item" data-page="chat"><span>✳</span> Ask ORBIT</button>
+      <button class="nav-item active" data-page="home"><span>◫</span> Today</button>
+      <button class="nav-item" data-page="chat"><span>✳</span> AI companion</button>
       <button class="nav-item" data-page="planner"><span>▤</span> Planner</button>
-      <button class="nav-item" data-page="goals"><span>◎</span> My goals</button>
+      <button class="nav-item" data-page="goals"><span>◎</span> Goals</button>
       <button class="nav-item" data-page="calendar"><span>▦</span> Calendar</button>
       <button class="nav-item" data-page="people"><span>♧</span> People</button>
-      <button class="nav-item" data-page="memory"><span>⌘</span> Memory</button>
+      <button class="nav-item" data-page="memory"><span>⌘</span> Memories</button>
       <button class="nav-item" data-page="knowledge"><span>▧</span> Knowledge hub</button>
       <button class="nav-item" data-page="graph"><span>⌘</span> Life graph</button>
-      <button class="nav-item" data-page="actions"><span>↗</span> Action centre <b id="action-count" class="count">0</b></button>
+      <button class="nav-item" data-page="actions"><span>↗</span> Approvals <b id="action-count" class="count">0</b></button>
       <button class="nav-item" data-page="insights"><span>▥</span> Insights</button>
     </nav>
     <div class="sidebar-bottom"><div class="privacy-note"><span class="privacy-dot"></span><div><b>Your space is private</b><small>You control what ORBIT remembers.</small></div></div><button class="nav-item" data-page="settings"><span>⚙</span> Settings</button><button id="logout" class="nav-item logout"><span>⇥</span> Sign out</button></div>
   </aside>
-  <main class="main"><header class="topbar"><div><span class="crumb">PERSONAL WORKSPACE</span><span class="top-title" id="page-title">Overview</span></div><div class="top-right"><div class="global-search"><span>⌕</span><input id="global-search" placeholder="Search your ORBIT space"></div><span class="status-pill"><i></i><span id="ai-status">Local AI</span></span><div class="avatar" id="avatar">O</div></div></header>
+  <main class="main"><header class="topbar"><div><span class="crumb">YOUR SPACE</span><span class="top-title" id="page-title">Overview</span></div><div class="top-right"><div class="global-search"><span>⌕</span><input id="global-search" placeholder="Search your ORBIT space"></div><span class="status-pill"><i></i><span id="ai-status">Local AI</span></span><div class="avatar" id="avatar">O</div></div></header>
     <section id="page-home" class="page active">
-      <div class="welcome-row"><div><div class="eyebrow" id="today-label">YOUR DAY, IN PERSPECTIVE</div><h1 id="greeting">Good day.</h1><p class="muted">A clearer view of what matters, and what comes next.</p></div><button class="soft-button" data-go="chat">✳ Talk to ORBIT</button></div>
-      <div class="hero-panel"><div class="hero-copy"><span class="hero-kicker">A MOMENT TO RESET</span><h2>Make today<br><em>intentional.</em></h2><p>Bring the moving parts of your life into one thoughtful view. We'll help you find a realistic next step.</p><button class="light-button" data-go="chat">Start a conversation <span>↗</span></button></div><div class="hero-orbit"><div class="hero-ring"></div><div class="hero-ring inner"></div><div class="hero-sun">O</div></div></div>
+      <div class="welcome-row"><div><div class="eyebrow" id="today-label">A LITTLE SPACE TO THINK</div><h1 id="greeting">Good day.</h1><p class="muted">Let’s make today feel a little more manageable.</p></div><button class="soft-button" data-go="chat">✳ Talk to ORBIT</button></div>
+      <div class="hero-panel"><div class="hero-copy"><span class="hero-kicker">YOUR PERSONAL AI PLANNER</span><h2>Let’s make<br><em>some room.</em></h2><p>Tell ORBIT what’s on your mind. Sort through your plans, find a next step, and keep the important things close.</p><button class="light-button" data-go="chat">Talk it through <span>↗</span></button></div><div class="hero-orbit"><div class="hero-ring"></div><div class="hero-ring inner"></div><div class="hero-sun">O</div></div></div>
       <div class="stats-grid"><div class="stat-card"><span>OPEN TASKS</span><strong id="stat-open">0</strong><small>Things still in motion</small></div><div class="stat-card"><span>GOALS IN PROGRESS</span><strong id="stat-goals">0</strong><small>What you're working toward</small></div><div class="stat-card"><span>MEMORIES SAVED</span><strong id="stat-memory">0</strong><small>Context you chose to keep</small></div><div class="stat-card"><span>NEEDS YOUR REVIEW</span><strong id="stat-actions">0</strong><small>Pending action approvals</small></div></div>
-      <div class="section-head"><div><div class="eyebrow">A THOUGHTFUL START</div><h2>Your daily briefing</h2></div><span class="subtle" id="briefing-date"></span></div><div id="briefing-items" class="briefing-grid"></div>
-      <div class="content-grid"><div class="panel"><div class="panel-head"><h3>What's in motion</h3><button class="text-button" data-go="planner">Open planner ↗</button></div><div id="home-tasks" class="task-list empty-state">Your space is clear.</div></div><div class="panel"><div class="panel-head"><h3>Coming up today</h3><button class="text-button" data-go="calendar">Calendar ↗</button></div><div id="home-events" class="event-list empty-state">No events added for today.</div></div></div>
+      <div class="section-head"><div><div class="eyebrow">AT A GLANCE</div><h2>A few things to keep in mind</h2></div><span class="subtle" id="briefing-date"></span></div><div id="briefing-items" class="briefing-grid"></div>
+      <div class="content-grid"><div class="panel"><div class="panel-head"><h3>Your next steps</h3><button class="text-button" data-go="planner">Open planner ↗</button></div><div id="home-tasks" class="task-list empty-state">Your space is clear.</div></div><div class="panel"><div class="panel-head"><h3>Coming up</h3><button class="text-button" data-go="calendar">Calendar ↗</button></div><div id="home-events" class="event-list empty-state">No events added for today.</div></div></div>
     </section>
     <section id="page-chat" class="page"><div class="chat-layout"><div class="chat-intro"><div class="eyebrow">YOUR PERSONAL CHIEF OF STAFF</div><h1>What's on<br><em>your mind?</em></h1><p class="muted">ORBIT can use the memories, goals, people, events, documents and tasks you've saved to give context-aware guidance.</p><div class="suggestions"><button class="suggestion">Help me prioritise today</button><button class="suggestion">What goals am I working toward?</button><button class="suggestion">Help me balance my commitments</button></div><div class="privacy-callout">Cloud AI is opt-in. Your saved context is only sent to the configured AI provider when you enable it in Settings.</div></div><div class="chat-panel"><div class="chat-head"><div class="orb-mini">O</div><div><b>ORBIT</b><small>Your context-aware assistant</small></div><span class="live-dot"></span><button id="new-chat" class="soft-button new-chat">+ New chat</button></div><div id="conversation-history" class="conversation-history"></div><div id="chat-messages" class="chat-messages"><div class="message assistant"><div class="msg-avatar">O</div><div class="bubble">Hello. I'm here to help you see the bigger picture and choose a useful next step. What's on your mind?</div></div></div><form id="chat-form" class="chat-compose"><textarea id="chat-input" rows="1" placeholder="Tell ORBIT what's happening..." required></textarea><button class="send-button" type="submit">↑</button></form><div class="chat-foot">ORBIT gives suggestions, not commands. You stay in control.</div></div></div></section>
     <section id="page-planner" class="page"><div class="page-heading"><div><div class="eyebrow">INTENTIONAL PROGRESS</div><h1>My planner</h1><p class="muted">Capture commitments and make the next step clear.</p></div></div><div class="panel form-panel"><form id="task-form" class="form-grid task-form"><div class="field span-2"><label>Task</label><input name="title" required placeholder="What needs your attention?"></div><div class="field"><label>Area of life</label><select name="area"><option>work</option><option>learning</option><option>relationships</option><option>wellbeing</option><option>personal</option></select></div><div class="field"><label>Priority</label><select name="priority"><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></div><div class="field"><label>Due date</label><input name="due_date" type="datetime-local"></div><div class="field span-2"><label>Details (optional)</label><input name="details" placeholder="What does done look like?"></div><button class="primary align-end" type="submit">Add task +</button></form></div><div class="section-head"><div><div class="eyebrow">YOUR COMMITMENTS</div><h2>Tasks</h2></div><span id="task-total" class="subtle"></span></div><div id="all-tasks" class="task-board"></div></section>
