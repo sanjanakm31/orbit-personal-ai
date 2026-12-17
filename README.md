@@ -133,11 +133,11 @@ The Admin Console is enabled only for an existing account explicitly designated 
 3. Save the variable and allow Render to redeploy/restart the service.
 4. Sign out and sign back in. The **Admin console** entry will appear in the sidebar.
 
-For local development, set `ORBIT_ADMIN_EMAIL` in `.env` to an existing local account email and restart the app. The startup bootstrap promotes only an account that already exists; public registration never grants admin privileges from an email match.
+For local development, set `ORBIT_ADMIN_EMAIL` in `.env` to an existing local account email and restart the app. The startup bootstrap promotes only an account that already exists and only when no administrator has previously been designated; public registration never grants admin privileges from an email match. The owner role is stored in PostgreSQL and persists across redeploys. Changing the environment variable later will not silently add or transfer administrator access.
 
 The console shows aggregate service counts, database/application status, account metadata and administrative access-change history. It can suspend or reactivate ordinary accounts. It does **not** expose users' memories, tasks, goals, events, conversations, document text or uploaded private content. Administrator accounts cannot be suspended through the console, and the administrator cannot suspend or self-delete their own account. Keep the Render dashboard and its environment-variable access restricted to the deployment owner.
 
-If `ORBIT_ADMIN_EMAIL` is unset or does not match an existing account, no account receives the administrator role and the Admin Console remains hidden.
+If `ORBIT_ADMIN_EMAIL` is unset or does not match an existing account at bootstrap time, no administrator is created and the Admin Console remains hidden. Configure the variable and restart after the owner account exists. This release intentionally supports one owner administrator; transferring ownership requires controlled database maintenance.
 
 ## Environment variables
 
