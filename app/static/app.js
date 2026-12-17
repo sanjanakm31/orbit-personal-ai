@@ -16,6 +16,7 @@ function asIso(value) { return value ? new Date(value).toISOString().replace(/Z$
 function formObject(form) { return Object.fromEntries(new FormData(form).entries()); }
 function setUserUI() {
   $("#avatar").textContent=(user?.name||"O").slice(0,1).toUpperCase();
+  $("#admin-nav").classList.toggle("hidden",!user?.is_admin);
   $("#profile-name").value=user?.name||""; $("#profile-timezone").value=user?.timezone||"Asia/Kolkata";
   $("#cloud-ai-toggle").checked=!!user?.cloud_ai_enabled; $("#cloud-ai-label").textContent=user?.cloud_ai_enabled?"Enabled — relevant context may be sent to the configured provider":"Disabled — local assistance only";
   $("#provider-state").textContent=aiConfigured?"An AI provider is configured for this ORBIT deployment.":"No cloud AI provider is configured. Core workspace features still work.";
@@ -39,11 +40,12 @@ $("#auth-form").addEventListener("submit",async e=>{
 });
 $("#logout").addEventListener("click",signOut);
 function navigate(page) {
+  if(page==="admin" && !user?.is_admin){toast("Administrator access required");return;}
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===`page-${page}`));
   document.querySelectorAll(".nav-item[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const labels={home:"Overview",chat:"Ask ORBIT",planner:"Planner",goals:"My goals",calendar:"Calendar",people:"People",memory:"Memory",knowledge:"Knowledge hub",graph:"Life graph",actions:"Action centre",insights:"Insights",settings:"Settings & privacy"};
+  const labels={home:"Overview",chat:"Ask ORBIT",planner:"Planner",goals:"My goals",calendar:"Calendar",people:"People",memory:"Memory",knowledge:"Knowledge hub",graph:"Life graph",actions:"Action centre",insights:"Insights",settings:"Settings & privacy",admin:"Admin console"};
   $("#page-title").textContent=labels[page]||"Overview";
-  const loaders={graph:loadGraph,insights:loadInsights,settings:loadSettings,actions:loadActions,calendar:loadEvents,people:loadPeople,goals:loadGoals,knowledge:loadDocuments,memory:loadMemories,planner:loadTasks};
+  const loaders={graph:loadGraph,insights:loadInsights,settings:loadSettings,actions:loadActions,calendar:loadEvents,people:loadPeople,goals:loadGoals,knowledge:loadDocuments,memory:loadMemories,planner:loadTasks,admin:loadAdmin};
   if(loaders[page]) loaders[page](); if(page==="chat") { loadConversations(); $("#chat-input").focus(); }
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
@@ -75,6 +77,42 @@ $("#life-link-form").addEventListener("submit",async e=>{e.preventDefault();cons
 async function loadActions() { const acts=await api("/api/actions"); $("#all-actions").innerHTML=acts.map(a=>`<div class="action-card"><div><h3>${esc(a.title)} <span class="priority">${esc(a.status)}</span></h3><p>${esc(a.description||"No additional details")} · <small>${esc(a.action_type.replaceAll("_"," "))}</small></p>${a.result?`<small class="result-note">${esc(a.result)}</small>`:""}</div>${a.status==="pending"?`<div class="action-buttons"><button class="approve" data-approve="${a.id}">Approve & execute</button><button class="reject" data-reject="${a.id}">Reject</button></div>`:""}</div>`).join("")||'<div class="panel empty-state">No actions proposed. Use this space to review ORBIT workspace changes before they happen.</div>'; }
 $("#action-form").addEventListener("submit",async e=>{e.preventDefault();const d=formObject(e.target),content=d.payload_title.trim();let payload={};if(d.action_type==="create_task")payload={title:content,priority:"medium",area:"personal"};if(d.action_type==="create_goal")payload={title:content,area:"personal"};if(d.action_type==="save_memory")payload={content,category:"general"};try{await api("/api/actions",{method:"POST",body:JSON.stringify({title:d.title,description:d.description,action_type:d.action_type,payload})});e.target.reset();toast("Action proposed — review before execution");loadActions();loadAll();}catch(err){toast(err.message);}});
 async function loadInsights() { const d=await api("/api/insights"); const entries=[["TASKS TRACKED",d.task_total],["COMPLETED",d.completed],["COMPLETION RATE",`${d.completion_rate}%`],["ACTIVE GOALS",d.active_goals],["AVERAGE GOAL PROGRESS",`${d.goal_average_progress}%`]]; $("#insight-cards").innerHTML=entries.map(([l,v])=>`<div class="stat-card"><span>${l}</span><strong>${v}</strong><small>From your saved workspace</small></div>`).join(""); const max=Math.max(1,...Object.values(d.tasks_by_area)); $("#area-breakdown").innerHTML=Object.entries(d.tasks_by_area).map(([k,v])=>`<div class="bar-row"><span>${esc(k)}</span><div class="bar-track"><i style="width:${100*v/max}%"></i></div><b>${v}</b></div>`).join("")||'<p class="muted small-copy">Add tasks to see how your commitments are distributed across life areas.</p>'; $("#insight-reflection").textContent=d.task_total?`You've completed ${d.completed} of ${d.task_total} tasks you've tracked. ${d.open} remain open. Consider whether your current load reflects the priorities you actually care about. These numbers describe tracked tasks only — not everything you do.`:"As you add tasks and goals, ORBIT will reflect the information you've chosen to track."; }
+async function loadAdmin() {
+  if(!user?.is_admin) return;
+  try {
+    const q=$("#admin-user-query").value.trim();
+    const [overview,users,audit]=await Promise.all([
+      api("/api/admin/overview"),
+      api(`/api/admin/users?q=${encodeURIComponent(q)}&limit=100`),
+      api("/api/admin/audit?limit=50")
+    ]);
+    const c=overview.counts,system=overview.system;
+    $("#admin-users-total").textContent=c.users;
+    $("#admin-active-users").textContent=c.active_users;
+    $("#admin-suspended-users").textContent=c.suspended_users;
+    $("#admin-conversations").textContent=c.conversations;
+    $("#admin-db-label").textContent=system.database==="connected"?"Connected":"Unavailable";
+    $("#admin-db-status").textContent=system.database==="connected"?"● Operational":"● Attention";
+    $("#admin-db-status").classList.toggle("is-healthy",system.database==="connected");
+    $("#admin-environment").textContent=system.environment;
+    $("#admin-ai-provider").textContent=system.ai_provider_configured?"Configured":"Not configured";
+    $("#admin-content-counts").textContent=`${c.tasks} tasks · ${c.goals} goals · ${c.documents} documents`;
+    $("#admin-user-total").textContent=`${users.total} account(s)`;
+    $("#admin-users-table").innerHTML=users.items.map(u=>{
+      const joined=u.created_at?new Date(u.created_at).toLocaleDateString():"—";
+      const status=u.is_active?'<span class="admin-chip active">Active</span>':'<span class="admin-chip suspended">Suspended</span>';
+      const access=u.is_admin?'<span class="admin-owner-label">ADMIN</span>':`<button class="admin-action ${u.is_active?"suspend":"reactivate"}" data-admin-toggle-user="${u.id}" data-next-active="${u.is_active?"false":"true"}">${u.is_active?"Suspend":"Reactivate"}</button>`;
+      return `<tr><td><b>${esc(u.name)}</b><small>${esc(u.email)}</small></td><td>${joined}</td><td>${esc(u.timezone)}</td><td>${u.cloud_ai_enabled?"Enabled":"Off"}</td><td>${status}</td><td>${access}</td></tr>`;
+    }).join("")||'<tr><td colspan="6" class="muted">No matching accounts.</td></tr>';
+    $("#admin-audit-list").innerHTML=audit.map(a=>{
+      const when=a.created_at?new Date(a.created_at).toLocaleString():"";
+      return `<div class="admin-audit-row"><span class="admin-audit-dot"></span><div><b>${esc(a.action.replaceAll("."," "))}</b><p>${esc(a.details)} · ${esc(a.target_email)}</p><small>By ${esc(a.actor_email)} · ${esc(when)}</small></div></div>`;
+    }).join("")||'<p class="muted small-copy">No administrator actions have been recorded yet.</p>';
+  } catch(err) { toast(err.message); }
+}
+$("#admin-search-form").addEventListener("submit",e=>{e.preventDefault();loadAdmin();});
+$("#admin-refresh").addEventListener("click",loadAdmin);
+
 async function loadSettings() { const me=await api("/api/me"),s=await api("/api/status");user=me;setUserUI();aiConfigured=s.ai_provider_configured; }
 $("#profile-form").addEventListener("submit",async e=>{e.preventDefault();const d=formObject(e.target);try{const me=await api("/api/profile",{method:"PATCH",body:JSON.stringify(d)});user={...user,...me};setUserUI();toast("Profile updated");}catch(err){toast(err.message);}});
 $("#password-form").addEventListener("submit",async e=>{e.preventDefault();try{await api("/api/profile/password",{method:"POST",body:JSON.stringify(formObject(e.target))});e.target.reset();toast("Password updated");}catch(err){toast(err.message);}});
@@ -83,8 +121,8 @@ $("#export-data").addEventListener("click",async()=>{try{const d=await api("/api
 $("#delete-account").addEventListener("click",async()=>{if(!confirm("Permanently delete your ORBIT account and all saved data? This cannot be undone."))return;try{await api("/api/account",{method:"DELETE"});signOut();toast("Account deleted");}catch(e){toast(e.message);}});
 
 // Shared interaction handlers — every endpoint rechecks that the record belongs to this account.
-document.addEventListener("click",async e=>{const lk=e.target.closest("[data-delete-link]"),t=e.target.closest("[data-toggle-task]"),dt=e.target.closest("[data-delete-task]"),dm=e.target.closest("[data-delete-memory]"),pm=e.target.closest("[data-pin-memory]"),dg=e.target.closest("[data-delete-goal]"),gp=e.target.closest("[data-goal-progress]"),dp=e.target.closest("[data-delete-person]"),de=e.target.closest("[data-delete-event]"),dd=e.target.closest("[data-delete-doc]"),rd=e.target.closest("[data-read-doc]"),ap=e.target.closest("[data-approve]"),re=e.target.closest("[data-reject]");
-  try { if(lk){await api(`/api/life-links/${lk.dataset.deleteLink}`,{method:"DELETE"});toast("Connection removed");loadGraph();} if(t){await api(`/api/tasks/${t.dataset.toggleTask}/toggle`,{method:"PATCH"});loadTasks();loadAll();} if(dt){if(!confirm("Delete this task?"))return;await api(`/api/tasks/${dt.dataset.deleteTask}`,{method:"DELETE"});toast("Task deleted");loadTasks();loadAll();} if(dm){if(!confirm("Forget this memory?"))return;await api(`/api/memories/${dm.dataset.deleteMemory}`,{method:"DELETE"});toast("Memory deleted");loadMemories();loadAll();} if(pm){await api(`/api/memories/${pm.dataset.pinMemory}/pin`,{method:"PATCH"});loadMemories();} if(dg){if(!confirm("Delete this goal?"))return;await api(`/api/goals/${dg.dataset.deleteGoal}`,{method:"DELETE"});loadGoals();loadAll();} if(gp){await api(`/api/goals/${gp.dataset.goalProgress}`,{method:"PATCH",body:JSON.stringify({progress:Math.min(100,Number(gp.dataset.progress)+10)})});loadGoals();loadAll();} if(dp){if(!confirm("Remove this person and their saved notes?"))return;await api(`/api/people/${dp.dataset.deletePerson}`,{method:"DELETE"});loadPeople();} if(de){if(!confirm("Delete this event?"))return;await api(`/api/events/${de.dataset.deleteEvent}`,{method:"DELETE"});loadEvents();loadAll();} if(dd){if(!confirm("Delete this document and its extracted text?"))return;await api(`/api/documents/${dd.dataset.deleteDoc}`,{method:"DELETE"});loadDocuments();loadAll();} if(rd){const d=await api(`/api/documents/${rd.dataset.readDoc}`);showModal(d.title,d.text.slice(0,12000));} if(ap){const d=await api(`/api/actions/${ap.dataset.approve}/approve`,{method:"POST"});toast(d.result||"Action executed");loadActions();loadAll();} if(re){await api(`/api/actions/${re.dataset.reject}/reject`,{method:"POST"});toast("Action rejected");loadActions();loadAll();} }
+document.addEventListener("click",async e=>{const lk=e.target.closest("[data-delete-link]"),t=e.target.closest("[data-toggle-task]"),dt=e.target.closest("[data-delete-task]"),dm=e.target.closest("[data-delete-memory]"),pm=e.target.closest("[data-pin-memory]"),dg=e.target.closest("[data-delete-goal]"),gp=e.target.closest("[data-goal-progress]"),dp=e.target.closest("[data-delete-person]"),de=e.target.closest("[data-delete-event]"),dd=e.target.closest("[data-delete-doc]"),rd=e.target.closest("[data-read-doc]"),ap=e.target.closest("[data-approve]"),re=e.target.closest("[data-reject]"),au=e.target.closest("[data-admin-toggle-user]");
+  try { if(au){const nextActive=au.dataset.nextActive==="true";const id=au.dataset.adminToggleUser;if(!confirm(nextActive?"Reactivate this account?":"Suspend this account? The user will be signed out and unable to log in."))return;await api(`/api/admin/users/${id}/status`,{method:"PATCH",body:JSON.stringify({is_active:nextActive})});toast(nextActive?"Account reactivated":"Account suspended");await loadAdmin();} if(lk){await api(`/api/life-links/${lk.dataset.deleteLink}`,{method:"DELETE"});toast("Connection removed");loadGraph();} if(t){await api(`/api/tasks/${t.dataset.toggleTask}/toggle`,{method:"PATCH"});loadTasks();loadAll();} if(dt){if(!confirm("Delete this task?"))return;await api(`/api/tasks/${dt.dataset.deleteTask}`,{method:"DELETE"});toast("Task deleted");loadTasks();loadAll();} if(dm){if(!confirm("Forget this memory?"))return;await api(`/api/memories/${dm.dataset.deleteMemory}`,{method:"DELETE"});toast("Memory deleted");loadMemories();loadAll();} if(pm){await api(`/api/memories/${pm.dataset.pinMemory}/pin`,{method:"PATCH"});loadMemories();} if(dg){if(!confirm("Delete this goal?"))return;await api(`/api/goals/${dg.dataset.deleteGoal}`,{method:"DELETE"});loadGoals();loadAll();} if(gp){await api(`/api/goals/${gp.dataset.goalProgress}`,{method:"PATCH",body:JSON.stringify({progress:Math.min(100,Number(gp.dataset.progress)+10)})});loadGoals();loadAll();} if(dp){if(!confirm("Remove this person and their saved notes?"))return;await api(`/api/people/${dp.dataset.deletePerson}`,{method:"DELETE"});loadPeople();} if(de){if(!confirm("Delete this event?"))return;await api(`/api/events/${de.dataset.deleteEvent}`,{method:"DELETE"});loadEvents();loadAll();} if(dd){if(!confirm("Delete this document and its extracted text?"))return;await api(`/api/documents/${dd.dataset.deleteDoc}`,{method:"DELETE"});loadDocuments();loadAll();} if(rd){const d=await api(`/api/documents/${rd.dataset.readDoc}`);showModal(d.title,d.text.slice(0,12000));} if(ap){const d=await api(`/api/actions/${ap.dataset.approve}/approve`,{method:"POST"});toast(d.result||"Action executed");loadActions();loadAll();} if(re){await api(`/api/actions/${re.dataset.reject}/reject`,{method:"POST"});toast("Action rejected");loadActions();loadAll();} }
   catch(err){toast(err.message);}
 });
 function showModal(title,content){const old=$("#content-modal");if(old)old.remove();const m=document.createElement("div");m.id="content-modal";m.className="modal-backdrop";m.innerHTML=`<div class="modal"><div class="modal-head"><b>${esc(title)}</b><button class="delete-btn" data-close-modal>×</button></div><pre>${esc(content)}</pre></div>`;document.body.append(m);m.addEventListener("click",e=>{if(e.target===m||e.target.closest("[data-close-modal]"))m.remove();});}
