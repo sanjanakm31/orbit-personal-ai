@@ -1,6 +1,7 @@
+import json
 import uuid
 from fastapi.testclient import TestClient
-from app.main import app
+from app.main import app, SessionLocal, User
 
 client = TestClient(app)
 
@@ -9,6 +10,16 @@ def account():
     r = client.post("/api/auth/register", json={"name": "Test User", "email": email, "password": "Correct-Horse-42!"})
     assert r.status_code == 200, r.text
     return r.json()["access_token"]
+
+
+def promote_to_admin(token):
+    identity = client.get("/api/me", headers={"Authorization": f"Bearer {token}"}).json()
+    with SessionLocal() as db:
+        user = db.get(User, identity["id"])
+        user.is_admin = True
+        db.commit()
+    return identity
+
 
 def test_health_and_frontend():
     assert client.get("/health").json()["status"] == "ok"
@@ -128,3 +139,73 @@ def test_export_contains_action_and_conversation_history():
     assert exported["conversations"]
     assert exported["conversations"][0]["messages"]
     assert any(action["title"] == "Export me" for action in exported["actions"])
+
+
+
+def test_admin_console_role_gate_and_safe_account_management():
+    admin_token = account()
+    member_token = account()
+    admin_identity = promote_to_admin(admin_token)
+    member_headers = {"Authorization": f"Bearer {member_token}"}
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    member_identity = client.get("/api/me", headers=member_headers).json()
+
+    private_marker = "PRIVATE-MEMBER-MEMORY-MUST-NOT-APPEAR-IN-ADMIN"
+    saved = client.post(
+        "/api/memories",
+        headers=member_headers,
+        json={"content": private_marker},
+    )
+    assert saved.status_code == 200
+
+    assert client.get("/api/admin/overview").status_code == 401
+    assert client.get("/api/admin/overview", headers=member_headers).status_code == 403
+    assert client.get("/api/admin/users", headers=member_headers).status_code == 403
+    assert client.get("/api/admin/audit", headers=member_headers).status_code == 403
+
+    overview = client.get("/api/admin/overview", headers=admin_headers)
+    assert overview.status_code == 200, overview.text
+    assert overview.json()["counts"]["users"] >= 2
+    assert overview.json()["system"]["database"] == "connected"
+
+    users = client.get("/api/admin/users?q=orbit-", headers=admin_headers)
+    assert users.status_code == 200, users.text
+    user_list_text = json.dumps(users.json())
+    assert member_identity["email"] in user_list_text
+    assert private_marker not in user_list_text
+    assert "memories" not in user_list_text.lower()
+
+    self_suspend = client.patch(
+        f"/api/admin/users/{admin_identity['id']}/status",
+        headers=admin_headers,
+        json={"is_active": False},
+    )
+    assert self_suspend.status_code == 400
+
+    suspend = client.patch(
+        f"/api/admin/users/{member_identity['id']}/status",
+        headers=admin_headers,
+        json={"is_active": False},
+    )
+    assert suspend.status_code == 200, suspend.text
+    assert suspend.json()["is_active"] is False
+    assert client.get("/api/me", headers=member_headers).status_code == 403
+    assert client.post(
+        "/api/auth/login",
+        json={"email": member_identity["email"], "password": "Correct-Horse-42!"},
+    ).status_code == 403
+
+    reactivate = client.patch(
+        f"/api/admin/users/{member_identity['id']}/status",
+        headers=admin_headers,
+        json={"is_active": True},
+    )
+    assert reactivate.status_code == 200, reactivate.text
+    assert client.get("/api/me", headers=member_headers).status_code == 200
+
+    audit = client.get("/api/admin/audit", headers=admin_headers)
+    assert audit.status_code == 200, audit.text
+    actions = [entry["action"] for entry in audit.json()]
+    assert "user.suspended" in actions
+    assert "user.reactivated" in actions
+    assert private_marker not in json.dumps(audit.json())
