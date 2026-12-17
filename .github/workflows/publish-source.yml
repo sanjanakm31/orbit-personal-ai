@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "_orbit-source.tar.xz"
+      - "_orbit-source.part-*"
 
 permissions:
   contents: write
@@ -23,8 +23,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Expand source archive
+      - name: Reassemble and expand source archive
         run: |
+          cat _orbit-source.part-* > _orbit-source.tar.xz
+          rm _orbit-source.part-*
           python - <<'PY'
           import tarfile
           from pathlib import Path
