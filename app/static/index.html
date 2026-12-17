@@ -34,6 +34,7 @@
       <button class="nav-item" data-page="graph"><span>🪄</span> Life graph</button>
       <button class="nav-item" data-page="actions"><span>✨</span> Approvals <b id="action-count" class="count">0</b></button>
       <button class="nav-item" data-page="insights"><span>🌈</span> Insights</button>
+      <button id="admin-nav" class="nav-item hidden" data-page="admin"><span>🛡️</span> Admin console</button>
     </nav>
     <div class="sidebar-bottom"><div class="privacy-note"><span class="privacy-dot"></span><div><b>Your space is private</b><small>You control what ORBIT remembers.</small></div></div><button class="nav-item" data-page="settings"><span>⚙</span> Settings</button><button id="logout" class="nav-item logout"><span>⇥</span> Sign out</button></div>
   </aside>
@@ -56,6 +57,41 @@
     <section id="page-actions" class="page"><div class="page-heading"><div><div class="eyebrow">YOU STAY IN CONTROL</div><h1>Action centre</h1><p class="muted">Create proposed ORBIT workspace changes. Approving executes the selected internal action; it does not send emails or change external accounts.</p></div></div><div class="panel form-panel"><form id="action-form" class="form-grid"><div class="field"><label>Proposed action</label><input name="title" required placeholder="e.g. Add a study task"></div><div class="field"><label>Action type</label><select name="action_type"><option value="create_task">Create task</option><option value="create_goal">Create goal</option><option value="save_memory">Save memory</option><option value="note">Record note only</option></select></div><div class="field span-2"><label>Description / details</label><input name="description" placeholder="Why this action is useful"></div><div class="field span-2"><label>Action content</label><input name="payload_title" placeholder="Task, goal or memory content"></div><button class="primary align-end" type="submit">Propose action +</button></form></div><div id="all-actions" class="action-list"></div></section>
     <section id="page-insights" class="page"><div class="page-heading"><div><div class="eyebrow">NOTICE YOUR PROGRESS</div><h1>Insights</h1><p class="muted">Patterns from information you chose to track — not a score of your worth.</p></div></div><div id="insight-cards" class="stats-grid insight-stats"></div><div class="content-grid"><div class="panel"><div class="panel-head"><h3>Tasks by life area</h3></div><div id="area-breakdown" class="bars"></div></div><div class="panel"><div class="panel-head"><h3>A gentle reflection</h3></div><p class="muted" id="insight-reflection">Your insights will appear as you add tasks and goals.</p></div></div></section>
     <section id="page-settings" class="page"><div class="page-heading"><div><div class="eyebrow">YOUR ACCOUNT, YOUR RULES</div><h1>Settings & privacy</h1><p class="muted">Manage your profile, AI privacy and personal data.</p></div></div><div class="settings-grid"><div class="panel"><h3>Profile</h3><form id="profile-form"><div class="field"><label>Name</label><input name="name" id="profile-name" required></div><div class="field"><label>Timezone</label><input name="timezone" id="profile-timezone" value="Asia/Kolkata" required></div><button class="primary" type="submit">Save profile</button></form></div><div class="panel"><h3>AI privacy</h3><p class="muted small-copy">Cloud AI can provide richer conversation. When enabled, ORBIT sends relevant saved context and recent conversation messages to the provider configured by this deployment. Leave it off to use local rules-based assistance.</p><label class="toggle-row"><span><b>Allow cloud AI</b><small id="cloud-ai-label">Disabled</small></span><input type="checkbox" id="cloud-ai-toggle"></label><p id="provider-state" class="tiny muted"></p></div><div class="panel"><h3>Password</h3><form id="password-form"><div class="field"><label>Current password</label><input name="current_password" type="password" required></div><div class="field"><label>New password (12+ characters)</label><input name="new_password" type="password" minlength="12" required></div><button class="soft-button" type="submit">Update password</button></form></div><div class="panel"><h3>Your data</h3><p class="muted small-copy">Download a JSON export of your profile, memories, tasks, goals, people, events and document text.</p><button id="export-data" class="soft-button">Export my data ↓</button><hr><h3 class="danger-title">Delete account</h3><p class="muted small-copy">Permanently deletes this account and its ORBIT records. This cannot be undone.</p><button id="delete-account" class="danger-button">Delete my account</button></div></div></section>
+    <section id="page-admin" class="page">
+      <div class="page-heading admin-heading">
+        <div><div class="eyebrow">OWNER WORKSPACE</div><h1>Admin console</h1><p class="muted">Manage account access and review service-level health. Personal memories, conversations and document contents are never exposed here.</p></div>
+        <button id="admin-refresh" class="soft-button" type="button">↻ Refresh</button>
+      </div>
+      <div class="stats-grid admin-stats">
+        <div class="stat-card"><span>REGISTERED USERS</span><strong id="admin-users-total">—</strong><small>Accounts in ORBIT</small></div>
+        <div class="stat-card"><span>ACTIVE ACCOUNTS</span><strong id="admin-active-users">—</strong><small>Can currently sign in</small></div>
+        <div class="stat-card"><span>SUSPENDED</span><strong id="admin-suspended-users">—</strong><small>Access disabled</small></div>
+        <div class="stat-card"><span>CONVERSATIONS</span><strong id="admin-conversations">—</strong><small>Aggregate count only</small></div>
+      </div>
+      <div class="panel admin-system-panel">
+        <div class="panel-head"><div><h3>System status</h3><p class="muted small-copy">Operational metadata only. No secrets or personal records are shown.</p></div><span class="admin-status" id="admin-db-status">Checking…</span></div>
+        <div class="admin-system-grid">
+          <div><small>DATABASE</small><b id="admin-db-label">Checking connection</b></div>
+          <div><small>DEPLOYMENT</small><b id="admin-environment">—</b></div>
+          <div><small>AI PROVIDER</small><b id="admin-ai-provider">—</b></div>
+          <div><small>CONTENT COUNTS</small><b id="admin-content-counts">—</b></div>
+        </div>
+      </div>
+      <div class="panel admin-users-panel">
+        <div class="panel-head"><div><h3>User management</h3><p class="muted small-copy">View account metadata and suspend or reactivate access. Admins cannot suspend themselves or another administrator.</p></div><span class="subtle" id="admin-user-total">— accounts</span></div>
+        <form id="admin-search-form" class="admin-search"><input id="admin-user-query" name="q" type="search" maxlength="100" placeholder="Search by name or email"><button class="primary" type="submit">Search</button></form>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Account</th><th>Joined</th><th>Timezone</th><th>Cloud AI</th><th>Status</th><th>Access</th></tr></thead>
+            <tbody id="admin-users-table"><tr><td colspan="6" class="muted">Loading accounts…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel admin-audit-panel">
+        <div class="panel-head"><div><h3>Admin activity</h3><p class="muted small-copy">A record of account-access changes made from this console.</p></div></div>
+        <div id="admin-audit-list" class="admin-audit-list"><p class="muted small-copy">No activity loaded.</p></div>
+      </div>
+    </section>
     <footer class="footer">ORBIT <span>Thoughtful technology for a more intentional life.</span><a href="/docs" target="_blank">API documentation ↗</a></footer>
   </main>
 </div>
