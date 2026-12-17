@@ -245,8 +245,14 @@ def promote_configured_admin() -> None:
     if not admin_email:
         return
     with SessionLocal() as db:
+        # This deployment has one owner administrator. Bootstrap only once;
+        # changing the environment variable later cannot silently grant a
+        # second administrator or transfer ownership.
+        existing_admin = db.scalar(select(User).where(User.is_admin.is_(True)).limit(1))
+        if existing_admin:
+            return
         owner = db.scalar(select(User).where(User.email == admin_email))
-        if owner and not owner.is_admin:
+        if owner:
             owner.is_admin = True
             db.commit()
 
@@ -590,8 +596,7 @@ def me(user: User = Depends(current_user)):
 
 @app.get("/api/admin/overview")
 def admin_overview(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    # This endpoint returns aggregate counts only; it never reads personal content.
-    db.execute(select(func.count(User.id))).scalar_one()
+    # These queries return aggregate counts only; they never read personal content.
     total_users = db.scalar(select(func.count(User.id))) or 0
     active_users = db.scalar(select(func.count(User.id)).where(User.is_active.is_(True))) or 0
     suspended_users = db.scalar(select(func.count(User.id)).where(User.is_active.is_(False))) or 0
