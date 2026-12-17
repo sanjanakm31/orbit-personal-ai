@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import io
 import json
+import hashlib
+import hmac
 import os
 import re
 from datetime import date, datetime, time, timedelta, timezone
@@ -221,6 +223,16 @@ class AdminAuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class RecoveryGrant(Base):
+    __tablename__ = "recovery_grants"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    consumed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
 def ensure_schema_compatibility() -> None:
     # create_all creates new tables but does not add columns to an existing users table.
     Base.metadata.create_all(bind=engine)
@@ -257,7 +269,27 @@ def promote_configured_admin() -> None:
             db.commit()
 
 
+def initialize_recovery_grant() -> None:
+    recovery_token = os.getenv("ORBIT_RECOVERY_TOKEN", "").strip()
+    recovery_email = os.getenv("ORBIT_RECOVERY_EMAIL", "").strip().lower()
+    if not recovery_token or not recovery_email:
+        return
+    with SessionLocal() as db:
+        # A grant is created once and remains single-use, even across restarts.
+        if db.scalar(select(RecoveryGrant).limit(1)):
+            return
+        now = utcnow()
+        db.add(RecoveryGrant(
+            email=recovery_email,
+            token_hash=hashlib.sha256(recovery_token.encode("utf-8")).hexdigest(),
+            created_at=now,
+            expires_at=now + timedelta(minutes=30),
+        ))
+        db.commit()
+
+
 ensure_schema_compatibility()
+initialize_recovery_grant()
 promote_configured_admin()
 app = FastAPI(title=APP_NAME, version="1.3.0", description="Personal AI life management system")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
@@ -386,6 +418,11 @@ class CloudAIIn(BaseModel):
 
 class AdminUserStatusIn(BaseModel):
     is_active: bool
+
+class RecoveryIn(BaseModel):
+    email: EmailStr
+    token: str = Field(min_length=40, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
 
 class LifeLinkIn(BaseModel):
     source_kind: str = Field(pattern="^(memory|task|goal|person)$")
@@ -588,6 +625,26 @@ def login(data: LoginIn, db: Session = Depends(get_db)):
     if not user.is_active:
         raise HTTPException(status_code=403, detail="This account has been deactivated. Contact the ORBIT administrator.")
     return {"access_token": token_for(user), "token_type": "bearer", "user": {"id": user.id, "name": user.name, "email": user.email, "timezone": user.timezone, "is_admin": user.is_admin}}
+
+@app.post("/api/auth/recover")
+def recover_password(data: RecoveryIn, db: Session = Depends(get_db)):
+    email = str(data.email).strip().lower()
+    grant = db.scalar(
+        select(RecoveryGrant).where(RecoveryGrant.email == email).with_for_update()
+    )
+    if not grant or grant.consumed_at is not None or grant.expires_at <= utcnow():
+        raise HTTPException(status_code=410, detail="This recovery link is unavailable or has expired. Request a new recovery session.")
+    supplied_hash = hashlib.sha256(data.token.encode("utf-8")).hexdigest()
+    if not hmac.compare_digest(supplied_hash, grant.token_hash):
+        raise HTTPException(status_code=403, detail="The recovery code is incorrect.")
+    user = db.scalar(select(User).where(User.email == email))
+    if not user:
+        raise HTTPException(status_code=404, detail="The ORBIT account was not found.")
+    user.password_hash = password_hash.hash(data.new_password)
+    grant.consumed_at = utcnow()
+    db.commit()
+    return {"updated": True, "message": "Password updated. You can now sign in to ORBIT."}
+
 
 @app.get("/api/me")
 def me(user: User = Depends(current_user)):
@@ -1115,6 +1172,11 @@ def delete_account(db: Session = Depends(get_db), user: User = Depends(current_u
     for model in [Memory, Task, Goal, Person, Event, KnowledgeDocument, Action, LifeLink]:
         for row in db.scalars(select(model).where(model.user_id == user.id)).all(): db.delete(row)
     db.delete(user); db.commit(); return {"deleted": True}
+
+@app.get("/recover")
+def recovery_page():
+    return FileResponse(BASE_DIR / "static" / "recover.html")
+
 
 @app.get("/{full_path:path}")
 def spa_fallback(full_path: str):
