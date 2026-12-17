@@ -15,8 +15,6 @@ services:
         generateValue: true
       - key: ENVIRONMENT
         value: production
-      - key: LLM_API_KEY
-        sync: false
       - key: LLM_BASE_URL
         value: https://api.openai.com/v1
       - key: LLM_MODEL
