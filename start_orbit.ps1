@@ -47,7 +47,7 @@ if (-not $secretLineExists -or $secretIsPlaceholder) {
         $envContent = $envContent.TrimEnd() + "`r`nSECRET_KEY=$secret`r`n"
     }
 
-    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $utf8NoBom = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false
     [System.IO.File]::WriteAllText((Join-Path $PSScriptRoot ".env"), $envContent, $utf8NoBom)
     Write-Host "Created a fresh local signing key in .env." -ForegroundColor Green
 }
