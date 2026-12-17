@@ -133,3 +133,30 @@ body{background:var(--bg);color:var(--text);font-size:14px}
 .field input:focus,.field textarea:focus,.inline-form input:focus,.search-form input:focus{border-color:#aaa2d2!important;box-shadow:0 0 0 3px #8c83c51a}
 @media(max-width:1000px){.main{padding:0 25px}.sidebar{width:205px}.main{margin-left:205px}}
 @media(max-width:720px){.sidebar{width:62px;background:#fbfaf7}.main{margin-left:62px;padding:0 15px}.hero-panel{padding:22px;min-height:190px}.hero-copy h2{font-size:26px}.stats-grid{grid-template-columns:repeat(2,1fr)}.chat-layout{gap:12px}.chat-intro h1{font-size:30px}.chat-panel{min-height:500px}.suggestions{display:flex;flex-direction:column}.page h1,.page-heading h1{font-size:29px}}
+
+/* ORBIT — colourful, friendly personal planner */
+:root{--bg:#faf8f5;--panel:#fff;--line:#eee8e6;--text:#35313b;--muted:#89838d;--sage:#9185cf;--sage2:#7d70bd;--gold:#e5b66f}
+body{background:radial-gradient(ellipse at 78% 0%,#f2eefa 0,transparent 32%),#faf8f5;color:#35313b}
+.sidebar{background:#fffdfb;border-color:#eee8e6}
+.brand-mark,.brand-mark.small{background:linear-gradient(145deg,#eee9fb,#fcefe9);color:#8276bd;border:1px solid #e8e0f5}
+.nav-item{color:#77717d;border-radius:13px}.nav-item.active,.nav-item:hover{background:#f0ecfa;color:#7165ad;box-shadow:none}
+.nav-item:nth-child(2)>span{color:#9b83cb}.nav-item:nth-child(3)>span{color:#d49a74}.nav-item:nth-child(4)>span{color:#78a995}.nav-item:nth-child(5)>span{color:#7c9bc6}.nav-item:nth-child(6)>span{color:#d28c9a}
+.status-pill{background:#f1eff9;color:#796eb4;border:1px solid #e7e1f4}.avatar{background:#f8e9e7;color:#b8797e}
+.hero-panel{background:linear-gradient(112deg,#f0eafb 0%,#fcefe9 55%,#eef6f0 100%);border:1px solid #eee5f0;border-radius:24px;min-height:220px;box-shadow:0 12px 35px #a28db014}
+.hero-kicker{color:#9283bb}.hero-copy h2{color:#403947}.hero-copy p{color:#77717e}
+.hero-copy .light-button,.primary,.send-button{background:linear-gradient(110deg,#8578c3,#a18dce);color:#fff;border:0;border-radius:22px;box-shadow:0 5px 14px #8c7bc32b}
+.hero-orbit{display:grid;opacity:.9}.hero-ring{border-color:#b9a9d8}.hero-ring.inner{border-color:#e2bcae}.hero-sun{background:linear-gradient(145deg,#e4b9a9,#9988cb);color:#fff;box-shadow:0 10px 35px #aa91c344}
+.stat-card,.panel,.task-card,.goal-card,.event-card,.person-card,.document-card,.memory-card{border-color:#eee8e6;box-shadow:0 5px 18px #5c4d5b08;border-radius:17px}
+.stat-card:nth-child(1){background:linear-gradient(145deg,#fff,#f1effb)}.stat-card:nth-child(2){background:linear-gradient(145deg,#fff,#fff3ed)}.stat-card:nth-child(3){background:linear-gradient(145deg,#fff,#edf6f0)}.stat-card:nth-child(4){background:linear-gradient(145deg,#fff,#fdf3e7)}
+.brief-card{background:#fff;border:1px solid #eee8e6;border-radius:15px;box-shadow:0 4px 14px #5c4d5b07}.brief-icon{background:#f0ecfa;color:#8275bd}.brief-card:nth-child(2n) .brief-icon{background:#fff0e9;color:#ca8f70}
+.chat-layout{grid-template-columns:.78fr 1.22fr;gap:28px}.chat-panel{background:#fff;border:1px solid #eee8e6;border-radius:21px;box-shadow:0 10px 30px #5c4d5b0a}
+.orb-mini,.msg-avatar{background:linear-gradient(145deg,#eee9fb,#fceee8);color:#8375bd;border-radius:12px}.bubble{background:#f4f0fa;color:#48414f;border-radius:17px}.message.user .bubble{background:linear-gradient(110deg,#8174bd,#a28dca);color:#fff}
+.chat-compose{background:#fbf9f7;border:1px solid #eee8e6;border-radius:18px}.suggestion{background:#fff;border:1px solid #ebe5f0;color:#7569ad;border-radius:22px}.suggestion:hover{background:#f4f0fb}
+.privacy-callout{background:#f1f6f1;border-radius:12px;padding:11px 13px;color:#748b7a}
+.soft-button,.text-button{border-color:#e9e2ed;color:#776bb1;background:#fff;border-radius:22px}
+.field input,.field textarea,.field select,.search-form input{background:#fcfaf8;border-color:#eee7e4;color:#403b45;border-radius:12px}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#b4a6d9!important;box-shadow:0 0 0 3px #a28bc51c}
+.area-tag,.priority{background:#f0edf9;color:#7a6db2}.progress-track,.bar-track{background:#f0edf5}.progress-track span,.bar-track i{background:linear-gradient(90deg,#9d8bd0,#e0a995)}
+.event-date,.person-avatar,.doc-icon{background:#f4edf9;color:#8776b9}.graph-node{background:#f0edf9;border-color:#e5dcf2;color:#7668ad}
+.footer{border-color:#eee8e6;color:#a49ba5}
+@media(max-width:720px){.hero-orbit{display:none}.hero-panel{background:linear-gradient(120deg,#f0eafb,#fcefe9)}}
