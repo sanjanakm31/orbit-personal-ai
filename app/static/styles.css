@@ -8,3 +8,128 @@
 @media(max-width:720px){.sidebar{width:62px;padding:18px 8px}.brand{margin:0 auto 32px}.brand>span:last-child,.side-label,.nav-item:not(.active):not(.logout){font-size:0}.sidebar nav .nav-item,.sidebar-bottom .nav-item{font-size:0;justify-content:center;padding:13px 5px}.nav-item>span{font-size:18px}.count,.privacy-note,.logout{display:none}.main{margin-left:62px;padding:0 13px}.topbar{height:65px;margin-bottom:24px}.global-search{display:none}.status-pill{display:none}.welcome-row{align-items:flex-start;gap:8px}.welcome-row h1{font-size:28px}.soft-button{font-size:9px;padding:8px}.hero-panel{padding:20px;min-height:220px}.hero-orbit{width:82px;height:82px;margin:0}.hero-ring{width:95px;height:95px}.hero-ring.inner{width:72px;height:72px}.hero-sun{width:40px;height:40px}.hero-copy h2{font-size:26px}.hero-copy p{font-size:10px;max-width:210px}.stats-grid,.insight-stats{grid-template-columns:repeat(2,1fr)}.content-grid,.task-board,.memory-grid,.goal-grid,.event-grid,.people-grid,.document-grid,.settings-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.span-2{grid-column:auto}.form-row{flex-wrap:wrap}.form-row>*{min-width:100%}.chat-layout{grid-template-columns:1fr;gap:12px}.chat-intro{padding:5px 0}.chat-intro h1{font-size:35px}.suggestions{grid-template-columns:1fr}.chat-panel{min-height:470px}.action-card{align-items:flex-start;flex-direction:column}.footer span{display:block;margin:7px 0}.footer a{float:none;display:block;margin-top:8px}.search-popover{right:12px;top:60px;width:min(320px,calc(100vw - 90px))}.document-card{flex-wrap:wrap}.document-card .doc-content{min-width:calc(100% - 110px)}}
 .new-chat{margin-left:auto;padding:6px 9px;font-size:9px;white-space:nowrap}.conversation-history{display:flex;gap:6px;overflow-x:auto;padding:8px 13px;border-bottom:1px solid #27354e;scrollbar-width:thin}.conversation-chip{max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #2a4265;background:#18201a;color:#aebbab;border-radius:20px;padding:6px 10px;font-size:9px;flex:none}.conversation-chip.active{background:#334332;color:#eaf3ff;border-color:#768d70}.proposal-link{padding-left:34px}.proposal-link button{font-size:10px}
 .graph-link-panel{margin-top:14px}.link-list{margin-top:16px}.link-row{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:10px;color:#c3cec1}.link-row span{max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.link-row b{color:#a9b99f;font-weight:500}.link-row button{margin-left:auto}
+
+
+/* ORBIT v2 — calm personal planner, not an operations dashboard */
+:root{
+ --bg:#f7f6f2;--panel:#ffffff;--panel2:#f2f0eb;--line:#e9e6df;
+ --text:#292b35;--muted:#85838a;--sage:#8a83c7;--sage2:#746bb7;
+ --gold:#d7a96a;--danger:#c76f73;
+ --font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+ --display:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-size:14px}
+.eyebrow,.side-label,.crumb,.hero-kicker,.stat-card span,.brief-card small{letter-spacing:.7px;color:#99949a;font-size:10px}
+.sidebar{width:224px;background:#fbfaf7;border-right:1px solid #eeece6;padding:27px 17px}
+.brand{margin:0 7px 38px;color:#30313a;letter-spacing:.2px}
+.brand small{letter-spacing:.8px;color:#a19da2}
+.brand-mark,.brand-mark.small{background:#eeeaf9;border:0;color:#766db4;box-shadow:none;border-radius:13px}
+.side-label{margin:0 11px 12px}
+.nav-item{color:#777780;border-radius:11px;padding:11px 12px;gap:12px}
+.nav-item:hover,.nav-item.active{background:#efedf8;color:#5e579b;box-shadow:none}
+.nav-item.active{font-weight:650}
+.count{background:#e9e6f5;color:#6c64a8}
+.sidebar-bottom{margin-top:auto}
+.privacy-note{border-color:#eeece6}
+.privacy-dot,.status-pill i,.live-dot{background:#8b83c5}
+.main{margin-left:224px;padding:0 48px;max-width:1540px}
+.topbar{height:72px;border-color:#eeece6;margin-bottom:34px}
+.crumb{color:#aaa5aa}
+.top-title{font-weight:650;color:#45434b}
+.global-search{border-color:#e9e6df;border-radius:20px;background:#fff;color:#9b97a0}
+.global-search input{color:#3b3942}
+.status-pill{background:#f0eef8;color:#6961a5;border:0;border-radius:20px}
+.avatar{background:#e9e5f5;color:#6b63a6}
+.welcome-row{margin-bottom:22px}
+.welcome-row h1{font-size:34px;letter-spacing:-1.3px;color:#292b35}
+.welcome-row p,.page-heading p{color:#88858c}
+.soft-button,.text-button{background:#fff;border:1px solid #e9e6df;color:#6d67a4;border-radius:20px;padding:10px 16px}
+.soft-button:hover,.text-button:hover{background:#f2f0fa;border-color:#dcd7ef}
+.hero-panel{background:linear-gradient(115deg,#f0eef9 0%,#f8f3ee 100%);border:1px solid #ebe7f3;border-radius:22px;min-height:205px;padding:30px 36px;box-shadow:none}
+.hero-kicker{color:#8982b7}
+.hero-copy h2{font-size:30px;letter-spacing:-1px;color:#363440}
+.hero-copy h2 em,.auth-card h1 em,.chat-intro h1 em,.page h1 em{color:#8178bd}
+.hero-copy p{color:#77747e;max-width:430px}
+.hero-copy .light-button{background:#766db4;color:#fff;border-radius:22px;padding:12px 18px}
+.hero-copy .light-button:hover{background:#655ca5}
+.hero-orbit{display:none}
+.stats-grid{gap:12px;margin:17px 0 30px}
+.stat-card,.panel,.task-card,.goal-card,.event-card,.person-card,.document-card,.memory-card{background:#fff;border:1px solid #eeece7;border-radius:16px;box-shadow:0 3px 14px #34303a06}
+.stat-card{padding:15px 17px}
+.stat-card span{color:#99949a}
+.stat-card strong{font-size:25px;color:#373540}
+.stat-card small{color:#99949a}
+.section-head{margin:25px 0 13px}
+.section-head h2{font-size:19px;color:#393741}
+.panel{padding:20px}
+.panel-head h3{font-size:14px;color:#393741}
+.task-row,.memory-chip,.event-row{border-color:#f0eee9}
+.task-row{padding:13px 0}
+.check{border-color:#c9c4dc;border-radius:7px}
+.check.done{background:#8d84c7}
+.priority{background:#f1eff8;color:#766eaa}
+.priority.urgent,.priority.high{background:#fbefeb;color:#bd786b}
+.empty-state{color:#96929a}
+.briefing-grid{gap:11px}
+.brief-card{background:#fff;border:1px solid #eeece7;border-radius:14px;padding:14px}
+.brief-icon{background:#f0eef8;color:#7770b3;border-radius:9px}
+.brief-card.warning .brief-icon{background:#fbefeb;color:#bd786b}
+.brief-card p{color:#85818a}
+.brief-card small{color:#aaa5aa}
+.chat-layout{display:flex;flex-direction:column;gap:14px;max-width:940px;margin:0 auto;min-height:calc(100vh - 150px)}
+.chat-intro{padding:8px 0 0}
+.chat-intro h1{font-size:34px;letter-spacing:-1.4px;margin:8px 0}
+.chat-intro p{max-width:600px;color:#85818a}
+.suggestions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.suggestion{background:#fff;border:1px solid #e9e6df;border-radius:22px;color:#6e68a4;padding:10px 14px;font-size:11px}
+.suggestion:hover{background:#f1eff9;border-color:#d8d2ed}
+.privacy-callout{font-size:10px;color:#96919a;margin-top:12px}
+.chat-panel{background:#fff;border:1px solid #eae7e1;border-radius:20px;min-height:500px;box-shadow:0 4px 20px #34303a08}
+.chat-head{border-color:#f0eee9;padding:15px 18px}
+.orb-mini,.msg-avatar{background:#efedf8;color:#746bb2;border-radius:50%}
+.chat-head b{color:#383641}
+.chat-head small{color:#96919a}
+.chat-messages{padding:22px;max-height:unset}
+.bubble{background:#f4f2f8;color:#45424e;border-radius:16px;font-size:13px}
+.message.user .bubble{background:#766db4;color:white}
+.chat-compose{background:#faf9f7;border:1px solid #e9e6df;border-radius:16px;padding:9px;margin:0 16px 10px}
+.chat-compose textarea{color:#383641;font-size:13px}
+.send-button{background:#766db4;color:white;border-radius:11px;width:36px;height:36px}
+.chat-foot{color:#aaa5aa}
+.page h1,.page-heading h1{color:#302f38;font-size:34px;letter-spacing:-1.2px}
+.page-heading{margin-bottom:25px}
+.form-panel{padding:22px}
+.field label{color:#77737c;font-size:11px}
+.field input,.field textarea,.inline-form input,.inline-form select,.details-input,.form-row select,.memory-form textarea,.search-form input{background:#fbfaf8;border:1px solid #e9e6df;color:#34323c;border-radius:11px;padding:12px}
+.primary{background:#766db4;color:white;border-radius:22px;padding:12px 18px}
+.primary:hover{background:#655ca5}
+.form-grid{gap:14px}
+.task-card,.goal-card,.event-card,.person-card,.document-card,.memory-card{padding:17px}
+.goal-card p,.event-content p,.person-content p,.task-card p{color:#89858e}
+.area-tag{background:#f1eff8;border:0;color:#756eaa}
+.progress-track,.bar-track{background:#eeecf4}
+.progress-track span,.bar-track i{background:#8a82c2}
+.event-date,.person-avatar,.doc-icon{background:#f0eef8;color:#766eae;border-radius:12px}
+.memory-card p{color:#57535e}
+.memory-meta{color:#98939b}
+.graph-node{background:#f0eef8;border:1px solid #e2def1;color:#6961a5}
+.action-card{background:#fff;border:1px solid #eeece7;border-radius:15px}
+.approve{background:#766db4;color:white;border-radius:18px}
+.reject{border-color:#e8e5df;color:#817c85;border-radius:18px}
+.footer{border-color:#eeece6;color:#a09ba2}
+.footer span{color:#aaa5aa}
+.toast{background:#393544;color:white;border-radius:12px}
+.auth-screen{background:#fbfaf7}
+.auth-card h1{color:#33313b}
+.auth-card>p{color:#85818a}
+.auth-aside{background:linear-gradient(145deg,#f0eef9,#f7f1eb);border-left:1px solid #eeece6}
+.auth-aside p{color:#77717f}
+.auth-aside strong{color:#393542}
+.auth-aside>small{color:#98919f}
+.orbit-ring{border-color:#b9b2dc}
+.ring-two{border-color:#d4bda7}
+.orbit-core,.hero-sun{background:linear-gradient(145deg,#a69ed7,#746bb4);color:white;box-shadow:0 12px 40px #8178bd30}
+.orbit-dot{background:#d5ae83}
+.field input:focus,.field textarea:focus,.inline-form input:focus,.search-form input:focus{border-color:#aaa2d2!important;box-shadow:0 0 0 3px #8c83c51a}
+@media(max-width:1000px){.main{padding:0 25px}.sidebar{width:205px}.main{margin-left:205px}}
+@media(max-width:720px){.sidebar{width:62px;background:#fbfaf7}.main{margin-left:62px;padding:0 15px}.hero-panel{padding:22px;min-height:190px}.hero-copy h2{font-size:26px}.stats-grid{grid-template-columns:repeat(2,1fr)}.chat-layout{gap:12px}.chat-intro h1{font-size:30px}.chat-panel{min-height:500px}.suggestions{display:flex;flex-direction:column}.page h1,.page-heading h1{font-size:29px}}
