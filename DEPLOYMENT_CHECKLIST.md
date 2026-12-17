@@ -19,6 +19,16 @@
 - [ ] Deploy and check `/health` and `/docs`.
 - [ ] Register a test account and exercise the core workflows.
 
+## Administrator console setup
+
+- [ ] Register the owner account before assigning administrator access.
+- [ ] Set `ORBIT_ADMIN_EMAIL` in Render to the exact email of that existing account.
+- [ ] Redeploy/restart the service, then sign out and sign back in as the owner.
+- [ ] Confirm the Admin console appears only for the configured administrator.
+- [ ] Confirm ordinary users receive HTTP 403 from `/api/admin/*`.
+- [ ] Confirm the admin user list exposes account metadata only, not personal memories, conversations or document contents.
+- [ ] Test suspend/reactivate on a disposable test account and verify a suspended session is rejected.
+
 ## Pre-beta verification
 
 - [ ] Test registration, login, password change, logout and account deletion.
